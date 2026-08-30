@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dounou Service - Dashboard Administration</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        dounou: {
+                            brown: '#34190A',
+                            cream: '#F5EBD0',
+                            orange: '#D97706',
+                            green: '#4F6B1E',
+                            lightBrown: '#7A5233',
+                            lightGreen: '#8FA85C',
+                            lightOrange: '#F0A64D',
+                            anthracite: '#282420'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Poppins', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-dounou-cream text-dounou-anthracite font-sans antialiased min-h-screen flex flex-col md:flex-row">
+
+    <!-- Sidebar Admin -->
+    <aside class="w-full md:w-72 bg-dounou-brown text-dounou-cream flex flex-col justify-between shadow-xl">
+        <div class="p-5 space-y-6">
+            <div class="flex items-center space-x-3 bg-dounou-anthracite/50 p-3 rounded-2xl border border-dounou-lightBrown/30">
+                <!-- Logo Dounou SVG -->
+                <svg class="w-10 h-10 flex-shrink-0" viewBox="0 0 200 180" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M100 25C75 25 55 45 55 70C55 75 58 78 62 78H138C142 78 145 75 145 70C145 45 125 25 100 25Z" fill="#34190A"/>
+                    <path d="M96 15C96 10 100 8 104 12C108 16 108 22 104 26C100 30 96 24 96 15Z" fill="#34190A"/>
+                    <rect x="45" y="75" width="110" height="8" rx="4" fill="#34190A"/>
+                    <path d="M125 55C140 50 155 60 150 72C145 84 130 75 125 55Z" fill="#4F6B1E"/>
+                    <path d="M140 45C155 42 165 55 158 65C151 75 138 65 140 45Z" fill="#8FA85C"/>
+                    <text x="18" y="115" font-family="Poppins" font-weight="900" font-size="42" fill="#F5EBD0">Doun</text>
+                    <circle cx="132" cy="98" r="16" fill="#34190A"/>
+                    <circle cx="164" cy="102" r="12" fill="#34190A"/>
+                    <path d="M45 140C80 158 130 158 165 140" stroke="#D97706" stroke-width="6" stroke-linecap="round"/>
+                    <circle cx="60" cy="152" r="4" fill="#D97706"/>
+                    <circle cx="150" cy="152" r="4" fill="#D97706"/>
+                    <text x="75" y="156" font-family="Poppins" font-weight="700" font-size="16" fill="#4F6B1E" letter-spacing="2">MANGE !</text>
+                </svg>
+                <div>
+                    <h1 class="font-bold text-white text-base">Dounou Admin</h1>
+                    <p class="text-xs text-dounou-lightOrange">Pilotage Restaurant</p>
+                </div>
+            </div>
+            <nav class="space-y-1 text-sm font-medium">
+                <button onclick="switchAdminTab('dashboard')" class="admin-nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-dounou-orange text-white transition font-semibold"><i class="fa-solid fa-chart-pie w-5"></i> Tableau de bord</button>
+                <button onclick="switchAdminTab('orders')" class="admin-nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-dounou-lightBrown/40 text-dounou-cream transition"><i class="fa-solid fa-basket-shopping w-5"></i> Commandes & Paiements</button>
+                <button onclick="switchAdminTab('menu')" class="admin-nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-dounou-lightBrown/40 text-dounou-cream transition"><i class="fa-solid fa-utensils w-5"></i> Menu & Stocks</button>
+                <button onclick="switchAdminTab('custom')" class="admin-nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-dounou-lightBrown/40 text-dounou-cream transition"><i class="fa-solid fa-wand-magic-sparkles w-5"></i> Sur-Mesure</button>
+                <button onclick="switchAdminTab('kitchen')" class="admin-nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-dounou-lightBrown/40 text-dounou-cream transition"><i class="fa-solid fa-fire-burner w-5"></i> Vue Cuisine</button>
+                <button onclick="switchAdminTab('delivery')" class="admin-nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-dounou-lightBrown/40 text-dounou-cream transition"><i class="fa-solid fa-motorcycle w-5"></i> Logistique Livreur</button>
+                <button onclick="switchAdminTab('users')" class="admin-nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-dounou-lightBrown/40 text-dounou-cream transition"><i class="fa-solid fa-users w-5"></i> Utilisateurs & RBAC</button>
+                <button onclick="switchAdminTab('settings')" class="admin-nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl hover:bg-dounou-lightBrown/40 text-dounou-cream transition"><i class="fa-solid fa-gear w-5"></i> Configuration Globale</button>
+            </nav>
+        </div>
+        <div class="p-5 border-t border-dounou-lightBrown/40">
+            <button onclick="adminLogout()" class="w-full bg-red-600/10 text-red-400 hover:bg-red-600 hover:text-white font-semibold py-2.5 rounded-xl text-sm transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-arrow-right-from-bracket"></i> Déconnexion
+            </button>
+        </div>
+    </aside>
+
+    <!-- Contenu Principal Admin -->
+    <main class="flex-grow flex flex-col h-screen overflow-y-auto">
+        <header class="bg-white border-b border-gray-200 px-6 py-4 flex justify-between items-center sticky top-0 z-40 shadow-sm">
+            <h2 id="admin-page-title" class="font-bold text-xl text-dounou-brown">Tableau de Bord & Statistiques</h2>
+            <div id="admin-user-info" class="text-xs font-semibold text-gray-600 bg-orange-50 px-3 py-1.5 rounded-xl border border-orange-200">Vérification...</div>
+        </header>
+
+        <div class="p-6 space-y-6">
+            <!-- ONGLET 1 : Dashboard -->
+            <div id="tab-dashboard" class="admin-tab-content space-y-6">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <div class="bg-white p-6 rounded-3xl border border-gray-200 shadow-sm space-y-2">
+                        <p class="text-xs text-gray-400 font-semibold uppercase">Chiffre d'Affaires</p>
+                        <h3 id="stat-revenue" class="text-2xl font-black text-dounou-brown">0 FCFA</h3>
+                    </div>
+                    <div class="bg-white p-6 rounded-3xl border border-gray-200 shadow-sm space-y-2">
+                        <p class="text-xs text-gray-400 font-semibold uppercase">Commandes en Cours</p>
+                        <h3 id="stat-active-orders" class="text-2xl font-black text-dounou-orange">0</h3>
+                    </div>
+                    <div class="bg-white p-6 rounded-3xl border border-gray-200 shadow-sm space-y-2">
+                        <p class="text-xs text-gray-400 font-semibold uppercase">Demandes Sur-Mesure</p>
+                        <h3 id="stat-custom-requests" class="text-2xl font-black text-blue-600">0</h3>
+                    </div>
+                    <div class="bg-white p-6 rounded-3xl border border-gray-200 shadow-sm space-y-2">
+                        <p class="text-xs text-gray-400 font-semibold uppercase">Utilisateurs</p>
+                        <h3 id="stat-users" class="text-2xl font-black text-dounou-green">0</h3>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ONGLET 2 : Commandes & Paiements -->
+            <div id="tab-orders" class="admin-tab-content space-y-6 hidden">
+                <div class="bg-white border border-gray-200 rounded-3xl p-6 shadow-sm space-y-4">
+                    <div class="flex justify-between items-center">
+                        <h3 class="font-bold text-lg text-dounou-brown">Validation des Commandes & Paiements</h3>
+                        <button onclick="loadAdminOrders()" class="bg-gray-100 hover:bg-gray-200 px-4 py-2 rounded-xl text-xs font-bold transition">Actualiser</button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead class="bg-gray-50 text-gray-400 uppercase text-xs">
+                                <tr>
+                                    <th class="p-3">ID Commande</th>
+                                    <th class="p-3">Montant Total</th>
+                                    <th class="p-3">Mode Paiement</th>
+                                    <th class="p-3">Transaction ID</th>
+                                    <th class="p-3">Statut</th>
+                                    <th class="p-3">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-orders-table" class="divide-y"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ONGLET 3 : Menu & Stocks -->
+            <div id="tab-menu" class="admin-tab-content space-y-6 hidden">
+                <div class="bg-white border border-gray-200 rounded-3xl p-6 shadow-sm space-y-4">
+                    <div class="flex justify-between items-center">
+                        <h3 class="font-bold text-lg text-dounou-brown">Catalogue des Plats & Stocks</h3>
+                        <button onclick="openAddMenuItemModal()" class="bg-dounou-orange text-white px-4 py-2 rounded-xl text-xs font-bold hover:bg-amber-700 transition">+ Ajouter un plat</button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" id="admin-menu-grid"></div>
+                </div>
+            </div>
+
+            <!-- ONGLET 4 : Demandes Sur-Mesure -->
+            <div id="tab-custom" class="admin-tab-content space-y-6 hidden">
+                <div class="bg-white border border-gray-200 rounded-3xl p-6 shadow-sm space-y-4">
+                    <h3 class="font-bold text-lg text-dounou-brown">Examen & Tarification des Requêtes Sur-Mesure</h3>
+                    <div id="admin-custom-requests-container" class="space-y-4"></div>
+                </div>
+            </div>
+
+            <!-- ONGLET 5 : Vue Cuisine -->
+            <div id="tab-kitchen" class="admin-tab-content space-y-6 hidden">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-white border border-gray-200 rounded-3xl p-6 shadow-sm space-y-4">
+                        <div class="flex justify-between items-center border-b pb-3">
+                            <h3 class="font-bold text-lg text-dounou-green"><i class="fa-solid fa-circle-check mr-2"></i> Plats Sur-Mesure Acceptés</h3>
+                            <button onclick="loadAdminKitchen()" class="text-xs font-bold text-gray-500 hover:underline">Actualiser</button>
+                        </div>
+                        <div id="admin-kitchen-accepted-container" class="space-y-3"></div>
+                    </div>
+                    <div class="bg-white border border-gray-200 rounded-3xl p-6 shadow-sm space-y-4">
+                        <div class="flex justify-between items-center border-b pb-3">
+                            <h3 class="font-bold text-lg text-red-600"><i class="fa-solid fa-circle-xmark mr-2"></i> Plats Sur-Mesure Refusés</h3>
+                        </div>
+                        <div id="admin-kitchen-refused-container" class="space-y-3"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ONGLET 6 : Logistique Livreur -->
+            <div id="tab-delivery" class="admin-tab-content space-y-6 hidden">
+                <div class="bg-white border border-gray-200 rounded-3xl p-6 shadow-sm space-y-4">
+                    <h3 class="font-bold text-lg text-dounou-brown">Gestion des Livreurs & Attributions</h3>
+                    <div id="admin-delivery-container" class="space-y-4"></div>
+                </div>
+            </div>
+
+            <!-- ONGLET 7 : Utilisateurs & RBAC -->
+            <div id="tab-users" class="admin-tab-content space-y-6 hidden">
+                <div class="bg-white border border-gray-200 rounded-3xl p-6 shadow-sm space-y-4">
+                    <h3 class="font-bold text-lg text-dounou-brown">Administration des Utilisateurs & Rôles</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead class="bg-gray-50 text-gray-400 uppercase text-xs">
+                                <tr>
+                                    <th class="p-3">Nom</th>
+                                    <th class="p-3">Téléphone</th>
+                                    <th class="p-3">Rôle Actuel</th>
+                                    <th class="p-3">Modifier Rôle</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-users-table" class="divide-y"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ONGLET 8 : Configuration Globale -->
+            <div id="tab-settings" class="admin-tab-content space-y-6 hidden">
+                <div class="bg-white border border-gray-200 rounded-3xl p-6 shadow-sm space-y-5 max-w-xl">
+                    <h3 class="font-bold text-lg text-dounou-brown">Paramétrage Global du Restaurant</h3>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">Nom du Restaurant</label>
+                            <input type="text" id="setting-restaurant-name" class="w-full p-3 border rounded-xl text-sm">
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-600 mb-1">Heure d'ouverture</label>
+                                <input type="time" id="setting-opening-time" class="w-full p-3 border rounded-xl text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-600 mb-1">Heure de fermeture</label>
+                                <input type="time" id="setting-closing-time" class="w-full p-3 border rounded-xl text-sm">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">Numéro principal du service</label>
+                            <input type="text" id="setting-restaurant-phone" class="w-full p-3 border rounded-xl text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-600 mb-1">Email / Contact secondaire du service</label>
+                            <input type="text" id="setting-restaurant-email" class="w-full p-3 border rounded-xl text-sm">
+                        </div>
+                        <div class="flex items-center gap-3 bg-orange-50 p-3 rounded-xl border border-orange-100">
+                            <input type="checkbox" id="setting-is-open" class="w-5 h-5 text-dounou-orange rounded">
+                            <label class="text-sm font-semibold text-dounou-brown">Restaurant Ouvert aux commandes (Visible en direct sur l'app client)</label>
+                        </div>
+                        <hr class="my-4">
+                        <h4 class="font-bold text-sm text-dounou-brown">Gestion des Zones de Livraison & Frais</h4>
+                        <div id="admin-zones-container" class="space-y-2"></div>
+                        <div class="flex gap-2 pt-2">
+                            <input type="text" id="new-zone-name" placeholder="Nom du lieu / zone" class="p-2.5 border rounded-xl text-xs flex-grow">
+                            <input type="number" id="new-zone-fee" placeholder="Frais (FCFA)" class="p-2.5 border rounded-xl text-xs w-28">
+                            <button onclick="createDeliveryZone()" class="bg-dounou-brown text-white px-3 py-2.5 rounded-xl text-xs font-bold">Ajouter Zone</button>
+                        </div>
+                        <button onclick="saveSettings()" class="w-full bg-dounou-orange hover:bg-amber-700 text-white font-bold px-6 py-3.5 rounded-2xl text-sm shadow transition mt-4">Enregistrer la configuration</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modale Connexion Admin -->
+    <div id="admin-auth-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl p-6 space-y-4">
+            <div class="text-center space-y-1">
+                <div class="bg-dounou-orange text-white w-12 h-12 mx-auto rounded-2xl flex items-center justify-center text-xl font-bold mb-2"><i class="fa-solid fa-lock"></i></div>
+                <h3 class="font-bold text-xl text-dounou-brown">Connexion Administration</h3>
+                <p class="text-xs text-gray-500">Accès réservé aux administrateurs.</p>
+            </div>
+            <div class="space-y-3 pt-2">
+                <input type="email" id="admin-email" placeholder="Email admin" class="w-full p-3 border rounded-xl text-sm">
+                <input type="password" id="admin-password" placeholder="Mot de passe" class="w-full p-3 border rounded-xl text-sm">
+                <button onclick="handleAdminLogin()" class="w-full bg-dounou-orange hover:bg-amber-700 text-white font-bold py-3 rounded-2xl text-sm shadow transition">Se connecter</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modale Ajout de Plat -->
+    <div id="add-menu-modal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-3xl shadow-2xl p-6 space-y-4">
+            <div class="flex justify-between items-center">
+                <h3 class="font-bold text-lg text-dounou-brown">Ajouter un plat</h3>
+                <button onclick="closeAddMenuItemModal()" class="text-gray-400 hover:text-gray-600"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="space-y-3">
+                <input type="text" id="new-item-name" placeholder="Nom du plat" class="w-full p-3 border rounded-xl text-sm">
+                <input type="number" id="new-item-price" placeholder="Prix (FCFA)" class="w-full p-3 border rounded-xl text-sm">
+                <textarea id="new-item-desc" placeholder="Description" class="w-full p-3 border rounded-xl text-sm h-20"></textarea>
+                <input type="text" id="new-item-image" placeholder="URL de l'image" class="w-full p-3 border rounded-xl text-sm">
+                <button onclick="createMenuItem()" class="w-full bg-dounou-orange text-white font-bold py-3 rounded-2xl text-sm shadow">Créer</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script Administration -->
+    <script>
+        const SUPABASE_URL = 'https://cvokvnkzekxbsdzffqwu.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN2b2t2bmt6ZWt4YnNkemZmcXd1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgwMTUyNjQsImV4cCI6MjEwMzU5MTI2NH0.bc1qslvZhBwnLeZmTIk_QJTCaKpYtrzNhoxCdHqy8aM';
+        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            await verifyAdminAccess();
+        });
+
+        async function verifyAdminAccess() {
+            const { data: { session } } = await supabaseClient.auth.getSession();
+            if (!session) {
+                document.getElementById('admin-auth-modal').classList.remove('hidden');
+                document.getElementById('admin-user-info').innerText = 'Non connecté';
+                return;
+            }
+
+            const { data: profile } = await supabaseClient.from('profiles').select('role, first_name, last_name').eq('id', session.user.id).single();
+            if (!profile || !['ADMIN', 'SUPER_ADMIN', 'MANAGER'].includes(profile.role)) {
+                alert('Accès refusé : Privilèges insuffisants.');
+                await supabaseClient.auth.signOut();
+                document.getElementById('admin-auth-modal').classList.remove('hidden');
+                return;
+            }
+
+            document.getElementById('admin-user-info').innerText = `Connecté : ${profile.first_name || ''} (${profile.role})`;
+            document.getElementById('admin-auth-modal').classList.add('hidden');
+
+            loadDashboardStats();
+            loadAdminOrders();
+            loadAdminMenu();
+            loadAdminCustomRequests();
+            loadAdminKitchen();
+            loadAdminUsers();
+            loadSettings();
+        }
+
+        async function handleAdminLogin() {
+            const email = document.getElementById('admin-email').value;
+            const password = document.getElementById('admin-password').value;
+            const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+            if (error) { alert(error.message); return; }
+            if (data.user) verifyAdminAccess();
+        }
+
+        function switchAdminTab(tabId) {
+            document.querySelectorAll('.admin-tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+            document.querySelectorAll('.admin-nav-btn').forEach(btn => {
+                btn.classList.remove('bg-dounou-orange', 'text-white', 'font-semibold');
+                btn.classList.add('hover:bg-dounou-lightBrown/40', 'text-dounou-cream');
+            });
+            event.currentTarget.classList.remove('hover:bg-dounou-lightBrown/40', 'text-dounou-cream');
+            event.currentTarget.classList.add('bg-dounou-orange', 'text-white', 'font-semibold');
+        }
+
+        async function loadDashboardStats() {
+            const { count: usersCount } = await supabaseClient.from('profiles').select('*', { count: 'exact', head: true });
+            const { count: ordersCount } = await supabaseClient.from('orders').select('*', { count: 'exact', head: true }).eq('status', 'PENDING');
+            const { count: customCount } = await supabaseClient.from('custom_requests').select('*', { count: 'exact', head: true }).eq('status', 'PENDING');
+            
+            document.getElementById('stat-users').innerText = usersCount || 0;
+            document.getElementById('stat-active-orders').innerText = ordersCount || 0;
+            document.getElementById('stat-custom-requests').innerText = customCount || 0;
+            
+            const { data: payments } = await supabaseClient.from('payments').select('amount').eq('status', 'CONFIRMED');
+            const totalRev = payments ? payments.reduce((sum, p) => sum + parseFloat(p.amount), 0) : 0;
+            document.getElementById('stat-revenue').innerText = totalRev.toLocaleString() + ' FCFA';
+        }
+
+        async function loadAdminOrders() {
+            const { data } = await supabaseClient.from('orders').select('*, payments(*)').order('created_at', { ascending: false });
+            const tbody = document.getElementById('admin-orders-table');
+            if (!data || data.length === 0) { tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-gray-400">Aucune commande.</td></tr>`; return; }
+            
+            let html = '';
+            data.forEach(ord => {
+                const pay = ord.payments?.[0];
+                html += `
+                    <tr class="hover:bg-gray-50">
+                        <td class="p-3 font-mono font-bold text-xs">#${ord.id}</td>
+                        <td class="p-3 font-semibold">${ord.total_amount} FCFA</td>
+                        <td class="p-3 text-xs">${pay?.payment_method || 'Paiement à la livraison'}</td>
+                        <td class="p-3 text-xs font-mono text-dounou-orange">${pay?.transaction_id || 'N/A'}</td>
+                        <td class="p-3"><span class="px-2.5 py-1 rounded-full text-xs font-bold ${pay?.status === 'CONFIRMED' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">${pay?.status || ord.status}</span></td>
+                        <td class="p-3"><button onclick="verifyPayment('${pay?.id}', 'CONFIRMED')" class="bg-dounou-green text-white px-3 py-1 rounded-xl text-xs font-bold hover:opacity-90">Valider Paiement</button></td>
+                    </tr>
+                `;
+            });
+            tbody.innerHTML = html;
+        }
+
+        async function verifyPayment(payId, status) {
+            if (!payId) { alert('Aucun identifiant de paiement associé.'); return; }
+            await supabaseClient.from('payments').update({ status: status }).eq('id', payId);
+            alert('Paiement validé !');
+            loadAdminOrders();
+            loadDashboardStats();
+        }
+
+        async function loadAdminMenu() {
+            const { data } = await supabaseClient.from('menu_items').select('*');
+            const grid = document.getElementById('admin-menu-grid');
+            if (!data || data.length === 0) { grid.innerHTML = `<p class="text-gray-400 text-sm">Aucun plat.</p>`; return; }
+            let html = '';
+            data.forEach(item => {
+                html += `
+                    <div class="border rounded-2xl p-4 flex justify-between items-center bg-gray-50">
+                        <div>
+                            <h4 class="font-bold text-sm text-dounou-brown">${item.name}</h4>
+                            <p class="text-xs text-dounou-orange font-semibold">${item.price} FCFA</p>
+                        </div>
+                        <button onclick="deleteMenuItem('${item.id}')" class="text-red-500 hover:text-red-700 text-xs font-bold">Supprimer</button>
+                    </div>
+                `;
+            });
+            grid.innerHTML = html;
+        }
+
+        function openAddMenuItemModal() { document.getElementById('add-menu-modal').classList.remove('hidden'); }
+        function closeAddMenuItemModal() { document.getElementById('add-menu-modal').classList.add('hidden'); }
+
+        async function createMenuItem() {
+            const name = document.getElementById('new-item-name').value;
+            const price = parseFloat(document.getElementById('new-item-price').value);
+            const description = document.getElementById('new-item-desc').value;
+            const imageUrl = document.getElementById('new-item-image').value;
+
+            await supabaseClient.from('menu_items').insert({ name, price, description, image_url: imageUrl, is_available: true });
+            alert('Plat ajouté !');
+            closeAddMenuItemModal();
+            loadAdminMenu();
+        }
+
+        async function deleteMenuItem(id) {
+            if (confirm('Supprimer ce plat ?')) {
+                await supabaseClient.from('menu_items').delete().eq('id', id);
+                loadAdminMenu();
+            }
+        }
+
+        async function loadAdminCustomRequests() {
+            const { data } = await supabaseClient.from('custom_requests').select('*').order('created_at', { ascending: false });
+            const container = document.getElementById('admin-custom-requests-container');
+            if (!data || data.length === 0) { container.innerHTML = `<p class="text-sm text-gray-400">Aucune demande sur-mesure.</p>`; return; }
+            let html = '';
+            data.forEach(req => {
+                html += `
+                    <div class="border rounded-2xl p-4 space-y-3 bg-gray-50 text-sm">
+                        <div class="flex justify-between items-center">
+                            <h4 class="font-bold text-dounou-brown">${req.dish_name} (x${req.quantity})</h4>
+                            <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-blue-100 text-blue-700">${req.status}</span>
+                        </div>
+                        <p class="text-xs text-gray-600"><strong>Ingrédients :</strong> ${req.ingredients_wanted || 'Standard'} | <strong>Piment :</strong> ${req.spice_level} | <strong>À éviter :</strong> ${req.ingredients_to_avoid || 'Aucun'}</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2">
+                            <input type="number" id="custom-price-${req.id}" placeholder="Prix proposé (FCFA)" value="${req.proposed_price || ''}" class="p-2 border rounded-xl text-xs bg-white">
+                            <input type="number" id="custom-fee-${req.id}" placeholder="Frais de livraison (FCFA)" value="${req.proposed_delivery_fee || 500}" class="p-2 border rounded-xl text-xs bg-white">
+                            <div class="flex gap-1">
+                                <button onclick="respondCustomReq('${req.id}', 'ACCEPTED')" class="bg-dounou-green text-white px-3 py-2 rounded-xl text-xs font-bold flex-1">Accepter & Fixer</button>
+                                <button onclick="respondCustomReq('${req.id}', 'REFUSED')" class="bg-red-600 text-white px-3 py-2 rounded-xl text-xs font-bold">Refuser</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+        }
+
+        async function respondCustomReq(id, status) {
+            const proposedPrice = parseFloat(document.getElementById(`custom-price-${id}`).value) || 0;
+            const proposedDeliveryFee = parseFloat(document.getElementById(`custom-fee-${id}`).value) || 500;
+
+            const { error } = await supabaseClient.from('custom_requests').update({
+                status: status,
+                proposed_price: proposedPrice,
+                proposed_delivery_fee: proposedDeliveryFee
+            }).eq('id', id);
+
+            if (error) { alert(error.message); } else {
+                alert('Réponse enregistrée et transmise au client !');
+                loadAdminCustomRequests();
+                loadAdminKitchen();
+                loadDashboardStats();
+            }
+        }
+
+        async function loadAdminKitchen() {
+            const { data } = await supabaseClient.from('custom_requests').select('*').in('status', ['ACCEPTED', 'PREPARING', 'READY', 'REFUSED']);
+            const acceptedContainer = document.getElementById('admin-kitchen-accepted-container');
+            const refusedContainer = document.getElementById('admin-kitchen-refused-container');
+            
+            if (!data || data.length === 0) {
+                acceptedContainer.innerHTML = `<p class="text-xs text-gray-400">Aucun plat accepté.</p>`;
+                refusedContainer.innerHTML = `<p class="text-xs text-gray-400">Aucun plat refusé.</p>`;
+                return;
+            }
+
+            let acceptedHtml = '';
+            let refusedHtml = '';
+
+            data.forEach(req => {
+                if (req.status === 'REFUSED') {
+                    refusedHtml += `
+                        <div class="border border-red-200 rounded-2xl p-3 bg-red-50/50 space-y-1 text-xs">
+                            <h4 class="font-bold text-red-900">${req.dish_name} (x${req.quantity})</h4>
+                            <p class="text-red-700">Ingrédients : ${req.ingredients_wanted || 'Standard'}</p>
+                            <span class="inline-block px-2 py-0.5 bg-red-200 text-red-800 font-bold rounded">REFUSÉ</span>
+                        </div>
+                    `;
+                } else {
+                    acceptedHtml += `
+                        <div class="border border-emerald-200 rounded-2xl p-3 bg-emerald-50/50 space-y-2 text-xs">
+                            <div class="flex justify-between items-center">
+                                <h4 class="font-bold text-emerald-900">${req.dish_name} (x${req.quantity})</h4>
+                                <span class="px-2 py-0.5 rounded bg-emerald-200 text-emerald-800 font-bold">${req.status}</span>
+                            </div>
+                            <p class="text-gray-700">Prix : ${req.proposed_price || 0} FCFA | Livraison : ${req.proposed_delivery_fee || 500} FCFA</p>
+                            <p class="text-gray-600">Ingrédients : ${req.ingredients_wanted || 'Standard'}</p>
+                            <button onclick="updateCustomKitchenStatus('${req.id}', 'READY')" class="bg-dounou-green text-white px-3 py-1.5 rounded-xl font-bold mt-1">Marquer Prêt</button>
+                        </div>
+                    `;
+                }
+            });
+
+            acceptedContainer.innerHTML = acceptedHtml || `<p class="text-xs text-gray-400">Aucun plat accepté en cours.</p>`;
+            refusedContainer.innerHTML = refusedHtml || `<p class="text-xs text-gray-400">Aucun plat refusé.</p>`;
+        }
+
+        async function updateCustomKitchenStatus(id, status) {
+            await supabaseClient.from('custom_requests').update({ status: status }).eq('id', id);
+            alert('Statut cuisine mis à jour.');
+            loadAdminKitchen();
+        }
+
+        async function loadAdminUsers() {
+            const { data } = await supabaseClient.from('profiles').select('*');
+            const tbody = document.getElementById('admin-users-table');
+            if (!data) return;
+            let html = '';
+            data.forEach(u => {
+                html += `
+                    <tr class="hover:bg-gray-50">
+                        <td class="p-3 font-semibold">${u.first_name || ''} ${u.last_name || ''}</td>
+                        <td class="p-3 text-xs">${u.phone || ''}</td>
+                        <td class="p-3"><span class="px-2 py-1 rounded bg-gray-100 text-xs font-bold">${u.role}</span></td>
+                        <td class="p-3"><button onclick="updateUserRole('${u.id}', 'MANAGER')" class="text-xs text-dounou-orange font-bold">Passer Manager</button></td>
+                    </tr>
+                `;
+            });
+            tbody.innerHTML = html;
+        }
+
+        async function updateUserRole(userId, newRole) {
+            await supabaseClient.from('profiles').update({ role: newRole }).eq('id', userId);
+            alert('Rôle mis à jour.');
+            loadAdminUsers();
+        }
+
+        async function loadSettings() {
+            const { data: rest } = await supabaseClient.from('restaurants').select('*').limit(1).single();
+            if (rest) {
+                document.getElementById('setting-restaurant-name').value = rest.name || '';
+                document.getElementById('setting-restaurant-phone').value = rest.phone || '';
+                document.getElementById('setting-restaurant-email').value = rest.email || '';
+                document.getElementById('setting-opening-time').value = rest.opening_time || '08:00';
+                document.getElementById('setting-closing-time').value = rest.closing_time || '22:00';
+                document.getElementById('setting-is-open').checked = rest.is_open;
+            }
+            loadAdminDeliveryZones();
+        }
+
+        async function loadAdminDeliveryZones() {
+            const { data: zones } = await supabaseClient.from('delivery_zones').select('*');
+            const container = document.getElementById('admin-zones-container');
+            if (!zones) { container.innerHTML = ''; return; }
+            let html = '';
+            zones.forEach(z => {
+                html += `
+                    <div class="flex justify-between items-center bg-gray-50 p-2.5 rounded-xl text-xs">
+                        <span><strong>${z.name}</strong> - ${z.base_fee} FCFA</span>
+                        <button onclick="deleteDeliveryZone('${z.id}')" class="text-red-500 font-bold hover:underline">Supprimer</button>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+        }
+
+        async function createDeliveryZone() {
+            const name = document.getElementById('new-zone-name').value.trim();
+            const baseFee = parseFloat(document.getElementById('new-zone-fee').value);
+            if (!name || isNaN(baseFee)) { alert('Veuillez remplir correctement le nom et les frais.'); return; }
+
+            const { error } = await supabaseClient.from('delivery_zones').insert({ name: name, base_fee: baseFee, is_active: true });
+            if (error) { alert(error.message); } else {
+                document.getElementById('new-zone-name').value = '';
+                document.getElementById('new-zone-fee').value = '';
+                loadAdminDeliveryZones();
+                alert('Zone de livraison ajoutée et visible pour les étudiants !');
+            }
+        }
+
+        async function deleteDeliveryZone(id) {
+            if (confirm('Supprimer cette zone de livraison ?')) {
+                await supabaseClient.from('delivery_zones').delete().eq('id', id);
+                loadAdminDeliveryZones();
+            }
+        }
+
+        async function saveSettings() {
+            const name = document.getElementById('setting-restaurant-name').value;
+            const phone = document.getElementById('setting-restaurant-phone').value;
+            const email = document.getElementById('setting-restaurant-email').value;
+            const openingTime = document.getElementById('setting-opening-time').value;
+            const closingTime = document.getElementById('setting-closing-time').value;
+            const isOpen = document.getElementById('setting-is-open').checked;
+
+            const { data: rest } = await supabaseClient.from('restaurants').select('id').limit(1).single();
+            if (rest) {
+                const { error } = await supabaseClient.from('restaurants').update({
+                    name: name,
+                    phone: phone,
+                    email: email,
+                    opening_time: openingTime,
+                    closing_time: closingTime,
+                    is_open: isOpen
+                }).eq('id', rest.id);
+
+                if (error) {
+                    alert('Erreur lors de l’enregistrement : ' + error.message);
+                } else {
+                    alert(`Configuration globale enregistrée avec succès !\n\n✓ Nom : ${name}\n✓ Horaires : ${openingTime} - ${closingTime}\n✓ Statut : ${isOpen ? 'Ouvert' : 'Fermé'}\n\nModifications synchronisées en temps réel avec l'application étudiant.`);
+                }
+            }
+        }
+
+        async function adminLogout() { await supabaseClient.auth.signOut(); location.reload(); }
+    </script>
+</body>
+</html>
